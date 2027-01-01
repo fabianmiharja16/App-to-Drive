@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Koleksi Foto - Manajemen & Rename Foto Otomatis</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .drop-active {
+            border-color: #4f46e5 !important;
+            background-color: #eef2ff !important;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Navbar / Header -->
+    <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo & Judul -->
+                <div class="flex items-center gap-3">
+                    <div class="bg-indigo-600 p-2 rounded-xl shadow-inner">
+                        <i class="fa-solid fa-camera-retro text-lg text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg sm:text-xl tracking-tight leading-none">Koleksi Foto</h1>
+                        <p class="text-[11px] text-indigo-300 font-medium mt-0.5 hidden sm:block">Manajemen Foto Otomatis & Integrasi Cloud</p>
+                    </div>
+                </div>
+
+                <!-- Navigasi Kanan -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="openModal('cloudModal')" class="flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm">
+                        <i class="fa-brands fa-google-drive"></i>
+                        <span class="hidden sm:inline">Integrasi Drive & SPS</span>
+                        <span class="sm:hidden">Cloud</span>
+                        <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-400 ml-0.5" title="Belum terhubung Webhook"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Bagian Atas: Form Metadata & Area Unggah -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Kolom Kiri: Formulir Metadata (5/12) -->
+            <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-tag text-indigo-600"></i>
+                            Format Penamaan Otomatis
+                        </h2>
+                        <span class="text-xs font-medium bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full">Wajib Diisi</span>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label for="inputNama" class="block text-sm font-medium text-slate-700 mb-1">Nama</label>
+                            <input type="text" id="inputNama" placeholder="Contoh: Budi Santoso" 
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm transition">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="inputKamar" class="block text-sm font-medium text-slate-700 mb-1">No Kamar</label>
+                                <input type="text" id="inputKamar" placeholder="Contoh: 102" 
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm transition">
+                            </div>
+                            <div>
+                                <label for="inputDaerah" class="block text-sm font-medium text-slate-700 mb-1">Daerah</label>
+                                <input type="text" id="inputDaerah" placeholder="Contoh: Jakarta Selatan" 
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm transition">
+                            </div>
+                        </div>
+
+                        <!-- Opsi Ekstensi & Rename Otomatis -->
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <div class="flex items-center gap-2">
+                                <label for="selectExt" class="text-xs font-medium text-slate-600">Ekstensi:</label>
+                                <select id="selectExt" class="text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value=".jpg">.jpg</option>
+                                    <option value=".png">.png</option>
+                                </select>
+                            </div>
+                            <label class="inline-flex items-center cursor-pointer gap-2">
+                                <input type="checkbox" id="autoRenameCheck" checked class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+                                <span class="text-xs font-medium text-slate-600">Otomatis rename saat upload</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pratinjau Nama File Langsung -->
+                <div class="mt-5 p-3.5 bg-slate-900 rounded-xl text-white">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Pratinjau Nama File</span>
+                        <button onclick="copyPreviewName()" class="text-xs text-indigo-300 hover:text-indigo-200 flex items-center gap-1 transition">
+                            <i class="fa-regular fa-copy"></i> Salin
+                        </button>
+                    </div>
+                    <p id="filenamePreview" class="font-mono text-sm sm:text-base text-emerald-400 break-all font-medium">
+                        Nama_No Kamar_Daerah.jpg
+                    </p>
+                </div>
+            </section>
+
+            <!-- Kolom Kanan: Area Upload & Integrasi Timestamp HP (7/12) -->
+            <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-up text-indigo-600"></i>
+                        Tambah Foto
+                    </h2>
+                    <span class="text-xs text-slate-500">Mendukung JPG, PNG</span>
+                </div>
+
+                <!-- Zona Drag & Drop -->
+                <div id="dropZone" class="flex-grow border-2 border-dashed border-slate-300 rounded-2xl bg-slate-50 hover:bg-indigo-50/40 hover:border-indigo-400 transition p-6 flex flex-col items-center justify-center text-center cursor-pointer min-h-[210px]">
+                    <div class="w-14 h-14 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mb-3 shadow-sm">
+                        <i class="fa-solid fa-images text-2xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-slate-800 text-sm sm:text-base">Seret & lepas foto di sini</h3>
+                    <p class="text-xs text-slate-500 mt-1 max-w-sm">
+                        Pilih foto dari galeri atau ambil foto baru dengan kamera HP.
+                    </p>
+
+                    <!-- Input File Tersembunyi -->
+                    <input type="file" id="fileInputGallery" accept="image/*" multiple class="hidden">
+                    <input type="file" id="fileInputCamera" accept="image/*" capture="environment" class="hidden">
+
+                    <!-- Tombol Aksi Upload -->
+                    <div class="flex flex-wrap items-center justify-center gap-3 mt-5">
+                        <button type="button" onclick="document.getElementById('fileInputCamera').click()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium rounded-xl shadow-sm flex items-center gap-2 transition active:scale-95">
+                            <i class="fa-solid fa-camera"></i>
+                            Ambil dari Kamera
+                        </button>
+                        <button type="button" onclick="document.getElementById('fileInputGallery').click()" class="px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-medium rounded-xl shadow-sm flex items-center gap-2 transition active:scale-95">
+                            <i class="fa-solid fa-folder-open text-indigo-500"></i>
+                            Pilih dari Galeri
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bar Info Cepat -->
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-100">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info text-indigo-500"></i>
+                        <span><span id="storageInfo">Foto disimpan di browser perangkat ini.</span></span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Bagian Koleksi & Galeri Foto -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <!-- Toolbar Koleksi -->
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/60">
+                <div class="flex items-center gap-3">
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">Daftar Koleksi Foto</h2>
+                    <span id="photoCountBadge" class="bg-indigo-100 text-indigo-700 text-xs font-bold px-2.5 py-0.5 rounded-full">0 Foto</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="syncAllToCloud()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-xl shadow-sm flex items-center gap-1.5 transition active:scale-95">
+                        <i class="fa-brands fa-google-drive"></i>
+                        Simpan ke Drive / SPS
+                    </button>
+                    <button onclick="exportToCSV()" class="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-medium rounded-xl shadow-sm flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-file-csv text-emerald-600"></i>
+                        Ekspor CSV / SPS
+                    </button>
+                    <button onclick="downloadAllPhotos()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium rounded-xl shadow-sm flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-download"></i>
+                        Unduh Semua
+                    </button>
+                    <button onclick="clearAllConfirm()" class="px-3 py-2 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-medium rounded-xl transition" title="Hapus semua koleksi">
+                        <i class="fa-regular fa-trash-can"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grid Galeri -->
+            <div id="galleryContainer" class="p-4 sm:p-6">
+                <!-- Empty State (Default) -->
+                <div id="emptyState" class="py-12 text-center flex flex-col items-center justify-center">
+                    <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 mb-3">
+                        <i class="fa-regular fa-images text-3xl"></i>
+                    </div>
+                    <h3 class="text-slate-700 font-semibold text-base">Belum ada foto dalam koleksi</h3>
+                    <p class="text-slate-500 text-xs sm:text-sm mt-1 max-w-md">
+                        Isi Nama, No Kamar, dan Daerah di atas, lalu unggah atau ambil foto dari kamera untuk mulai mengoleksi.
+                    </p>
+                </div>
+
+                <!-- Grid Kartu Foto -->
+                <div id="photoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 hidden">
+                    <!-- Kartu akan di-render oleh JavaScript -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>&copy; 2027 <strong>Koleksi Foto</strong>. Manajemen foto cepat & rapi.</p>
+            <p>Format Standar: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">Nama_No Kamar_Daerah</code></p>
+        </div>
+    </footer>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- 1. Modal Edit Nama File -->
+    <div id="editModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden animate-fade-in">
+            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square text-indigo-400"></i> Edit Nama File
+                </h3>
+                <button onclick="closeModal('editModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <input type="hidden" id="editPhotoId">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Nama</label>
+                    <input type="text" id="editNama" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">No Kamar</label>
+                        <input type="text" id="editKamar" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Daerah</label>
+                        <input type="text" id="editDaerah" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                </div>
+                <div class="p-3 bg-slate-100 rounded-xl">
+                    <span class="text-[11px] text-slate-500 block">Nama File Baru:</span>
+                    <span id="editPreviewName" class="font-mono text-sm font-semibold text-indigo-700 break-all"></span>
+                </div>
+            </div>
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button onclick="closeModal('editModal')" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Batal</button>
+                <button onclick="saveEditFilename()" class="px-4 py-2 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm transition">Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Modal Pengaturan Google Drive & SPS (Google Sheets) -->
+    <div id="cloudModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                    <i class="fa-brands fa-google-drive text-emerald-400"></i> Integrasi Google Drive & SPS (Spreadsheet)
+                </h3>
+                <button onclick="closeModal('cloudModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-5 text-sm">
+                <!-- Form Pengaturan URL -->
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tautan Folder Google Drive (Opsional untuk Akses Cepat)</label>
+                        <input type="url" id="driveFolderUrl" placeholder="https://drive.google.com/drive/folders/..." 
+                            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">URL Webhook Google Apps Script (Untuk Auto-Upload Nyata)</label>
+                        <input type="url" id="webhookUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec" 
+                            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <p class="text-[11px] text-slate-500 mt-1">Wajib diisi agar foto bisa dikirim.</p>
+<label class="block text-xs font-semibold text-slate-700 mb-1 mt-3">Kode rahasia (sama dengan KODE di skrip)</label>
+<input type="password" id="secretKey" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <!-- Kode Google Apps Script Siap Pakai -->
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                    <div class="bg-slate-100 px-3.5 py-2 flex items-center justify-between border-b border-slate-200">
+                        <span class="text-xs font-bold text-slate-700">Kode Google Apps Script (Salin ke script.google.com)</span>
+                        <button onclick="copyAppsScript()" class="text-xs bg-white border border-slate-300 hover:bg-slate-50 px-2.5 py-1 rounded-md font-medium text-indigo-600 flex items-center gap-1">
+                            <i class="fa-regular fa-copy"></i> Salin Kode
+                        </button>
+                    </div>
+                    <pre id="appsScriptCode" class="p-3.5 bg-slate-900 text-emerald-300 text-[11px] overflow-x-auto font-mono leading-relaxed">function doPost(e) {
+  try {
+    var FOLDER_ID = "GANTI_ID_FOLDER";
+    var SHEET_ID = "";              // opsional: ID Spreadsheet
+    var KODE = "GANTI_KODE_RAHASIA";
+    var data = JSON.parse(e.postData.contents);
+    if (data.kode !== KODE) return balas({status: "error", message: "Kode rahasia salah"});
+
+    var bagian = data.image.split(",");
+    var mime = bagian[0].split(":")[1].split(";")[0];
+    var blob = Utilities.newBlob(Utilities.base64Decode(bagian[1]), mime, data.filename);
+    var file = DriveApp.getFolderById(FOLDER_ID).createFile(blob);
+
+    if (SHEET_ID) {
+      SpreadsheetApp.openById(SHEET_ID).getSheets()[0]
+        .appendRow([new Date(), data.nama, data.kamar, data.daerah, data.filename, file.getUrl()]);
+    }
+    return balas({status: "sukses"});
+  } catch (err) {
+    return balas({status: "error", message: String(err)});
+  }
+}
+
+function balas(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                </div>
+            </div>
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+                <a id="openDriveLink" href="#" target="_blank" class="text-xs font-medium text-indigo-600 hover:underline hidden flex items-center gap-1">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Folder Drive
+                </a>
+                <div class="flex gap-2 ml-auto">
+                    <button onclick="closeModal('cloudModal')" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200 rounded-lg">Tutup</button>
+                    <button onclick="saveCloudSettings()" class="px-4 py-2 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm">Simpan Pengaturan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Hapus Semua (Pengganti confirm()) -->
+    <div id="confirmClearModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-slate-900">Hapus Semua Koleksi?</h3>
+                <p class="text-xs text-slate-500 mt-1">Semua foto yang tersimpan di penyimpanan lokal browser ini akan dihapus permanen.</p>
+            </div>
+            <div class="flex justify-center gap-2">
+                <button onclick="closeModal('confirmClearModal')" class="px-4 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">Batal</button>
+                <button onclick="clearAllPhotos()" class="px-4 py-2 text-xs font-medium bg-rose-600 hover:bg-rose-700 text-white rounded-lg">Ya, Hapus Semua</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- Script Utama -->
+    <script>
+        // ================= STATE & STORAGE =================
+        const STORAGE_KEY = 'koleksi_timestamp_photos_v1';
+        const SETTINGS_KEY = 'koleksi_timestamp_settings_v1';
+
+        let photos = [];
+        let cloudSettings = { driveFolderUrl: '', webhookUrl: '', secretKey: '' };
+
+        // Elemen DOM
+        const inputNama = document.getElementById('inputNama');
+        const inputKamar = document.getElementById('inputKamar');
+        const inputDaerah = document.getElementById('inputDaerah');
+        const selectExt = document.getElementById('selectExt');
+        const autoRenameCheck = document.getElementById('autoRenameCheck');
+        const filenamePreview = document.getElementById('filenamePreview');
+        const dropZone = document.getElementById('dropZone');
+        const fileInputGallery = document.getElementById('fileInputGallery');
+        const fileInputCamera = document.getElementById('fileInputCamera');
+        const photoGrid = document.getElementById('photoGrid');
+        const emptyState = document.getElementById('emptyState');
+        const photoCountBadge = document.getElementById('photoCountBadge');
+
+        // Inisialisasi saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', async () => {
+            updatePreview();
+            await ready;
+            renderGallery();
+            updateCloudStatusUI();
+        });
+
+        // ================= PENYIMPANAN (IndexedDB) =================
+        let db = null;
+        let syncing = false;
+        const done = tx => new Promise((ok, fail) => {
+            tx.oncomplete = ok;
+            tx.onerror = tx.onabort = () => fail(tx.error);
+        });
+
+        async function loadFromStorage() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+                if (saved) cloudSettings = { ...cloudSettings, ...saved };
+                ['driveFolderUrl', 'webhookUrl', 'secretKey'].forEach(k =>
+                    document.getElementById(k).value = cloudSettings[k] || '');
+
+                db = await new Promise((ok, fail) => {
+                    const req = indexedDB.open('koleksi_foto', 1);
+                    req.onupgradeneeded = () => req.result.createObjectStore('photos', { keyPath: 'id' });
+                    req.onsuccess = () => ok(req.result);
+                    req.onerror = () => fail(req.error);
+                });
+                const req = db.transaction('photos').objectStore('photos').getAll();
+                photos = await new Promise((ok, fail) => {
+                    req.onsuccess = () => ok(req.result);
+                    req.onerror = () => fail(req.error);
+                });
+
+                // Pindahkan data lama; status "Tersimpan" lama tidak bisa dipercaya
+                const old = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                if (old.length) {
+                    const ids = new Set(photos.map(p => p.id));
+                    photos.push(...old.filter(p => !ids.has(p.id)).map(p => ({ ...p, synced: false })));
+                    if (await savePhotosToStorage()) localStorage.removeItem(STORAGE_KEY);
+                }
+                photos.sort((a, b) => b.isoTime.localeCompare(a.isoTime));
+                if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+                updateStorageInfo();
+            } catch (e) {
+                console.error(e);
+                db = null;
+                showToast('Penyimpanan browser tidak bisa dibuka. Foto tidak akan tersimpan.', 'error');
+            }
+        }
+
+        async function savePhotosToStorage() {
+            try {
+                const tx = db.transaction('photos', 'readwrite');
+                const store = tx.objectStore('photos');
+                store.clear();
+                photos.forEach(p => store.put(p));
+                await done(tx);
+                updateStorageInfo();
+                return true;
+            } catch (e) {
+                console.error(e);
+                showToast('Gagal menyimpan. Segera unduh foto Anda.', 'error');
+                return false;
+            }
+        }
+
+        async function updateStorageInfo() {
+            if (!navigator.storage || !navigator.storage.estimate) return;
+            const { usage, quota } = await navigator.storage.estimate();
+            document.getElementById('storageInfo').textContent =
+                `Terpakai ${(usage / 1048576).toFixed(1)} MB dari sekitar ${(quota / 1048576).toFixed(0)} MB.`;
+        }
+
+        function uniqueName(name, exceptId) {
+            const used = new Set(photos.filter(p => p.id !== exceptId).map(p => p.filename.toLowerCase()));
+            const dot = name.lastIndexOf('.');
+            const base = dot > 0 ? name.slice(0, dot) : name;
+            const ext = dot > 0 ? name.slice(dot) : '';
+            let result = name;
+            for (let n = 2; used.has(result.toLowerCase()); n++) result = `${base}_${n}${ext}`;
+            return result;
+        }
+
+        const ready = loadFromStorage();
+
+        // ================= PENAMAAN OTOMATIS =================
+        function sanitizeFilenamePart(str) {
+            return str.trim().replace(/[<>:"/\\|?*]+/g, '');
+        }
+
+        function generateFormattedName(nama, kamar, daerah, ext) {
+            const n = sanitizeFilenamePart(nama) || 'Nama';
+            const k = sanitizeFilenamePart(kamar) || 'No Kamar';
+            const d = sanitizeFilenamePart(daerah) || 'Daerah';
+            return `${n}_${k}_${d}${ext}`;
+        }
+
+        function updatePreview() {
+            const name = generateFormattedName(
+                inputNama.value,
+                inputKamar.value,
+                inputDaerah.value,
+                selectExt.value
+            );
+            filenamePreview.textContent = name;
+        }
+
+        [inputNama, inputKamar, inputDaerah, selectExt].forEach(el => {
+            el.addEventListener('input', updatePreview);
+            el.addEventListener('change', updatePreview);
+        });
+
+        // ================= KOMPRESI & PROSES UPLOAD =================
+        function compressAndReadImage(file, maxSide = 1920, quality = 0.85) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let width = img.width;
+                        let height = img.height;
+                        const scale = Math.min(1, maxSide / Math.max(width, height));
+                        width = Math.round(width * scale);
+                        height = Math.round(height * scale);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        const mimeType = selectExt.value === '.png' ? 'image/png' : 'image/jpeg';
+                        resolve(canvas.toDataURL(mimeType, quality));
+                    };
+                    img.onerror = reject;
+                    img.src = event.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleFiles(files) {
+            if (!files || files.length === 0) return;
+            files = Array.from(files);
+            await ready;
+
+            const useAutoRename = autoRenameCheck.checked;
+            const ext = selectExt.value;
+            let addedCount = 0;
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (!file.type.startsWith('image/')) {
+                    showToast(`File "${file.name}" bukan gambar.`, 'warning');
+                    continue;
+                }
+
+                try {
+                    const dataUrl = await compressAndReadImage(file);
+                    const now = new Date();
+                    const timestampStr = now.toLocaleString('id-ID', {
+                        day: '2-digit', month: 'short', year: 'numeric',
+                        hour: '2-digit', minute: '2-digit'
+                    });
+
+                    const namaVal = inputNama.value.trim() || 'Nama';
+                    const kamarVal = inputKamar.value.trim() || 'No Kamar';
+                    const daerahVal = inputDaerah.value.trim() || 'Daerah';
+
+                    let finalFilename = file.name;
+                    if (useAutoRename) {
+                        finalFilename = uniqueName(generateFormattedName(namaVal, kamarVal, daerahVal, ext));
+                    }
+
+                    const newPhoto = {
+                        id: Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                        nama: namaVal,
+                        kamar: kamarVal,
+                        daerah: daerahVal,
+                        filename: finalFilename,
+                        ext: ext,
+                        uploadedAt: timestampStr,
+                        isoTime: now.toISOString(),
+                        dataUrl: dataUrl,
+                        synced: false
+                    };
+
+                    photos.unshift(newPhoto);
+                    addedCount++;
+                } catch (err) {
+                    console.error(err);
+                    showToast(`Gagal memproses ${file.name}`, 'error');
+                }
+            }
+
+            if (addedCount > 0) {
+                renderGallery();
+                if (await savePhotosToStorage()) showToast(`${addedCount} foto berhasil ditambahkan!`, 'success');
+            }
+
+            fileInputGallery.value = '';
+            fileInputCamera.value = '';
+        }
+
+        // Event Listeners Input & Drag-Drop
+        fileInputGallery.addEventListener('change', (e) => handleFiles(e.target.files));
+        fileInputCamera.addEventListener('change', (e) => handleFiles(e.target.files));
+
+        ['dragenter', 'dragover'].forEach(evt => {
+            dropZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.classList.add('drop-active');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(evt => {
+            dropZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.classList.remove('drop-active');
+            });
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            handleFiles(e.dataTransfer.files);
+        });
+
+        // ================= RENDER GALERI =================
+        const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+        function renderGallery() {
+            photoCountBadge.textContent = `${photos.length} Foto`;
+
+            if (photos.length === 0) {
+                emptyState.classList.remove('hidden');
+                photoGrid.classList.add('hidden');
+                photoGrid.innerHTML = '';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            photoGrid.classList.remove('hidden');
+
+            photoGrid.innerHTML = photos.map(photo => `
+                <article class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+                    <!-- Thumbnail -->
+                    <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden group">
+                        <img src="${photo.dataUrl}" alt="${esc(photo.filename)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        <div class="absolute top-2 right-2 flex gap-1">
+                            ${photo.synced 
+                                ? `<span class="bg-emerald-600/90 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full backdrop-blur-sm flex items-center gap-1"><i class="fa-solid fa-cloud-check"></i> Tersimpan</span>`
+                                : `<span class="bg-slate-900/70 text-white text-[10px] font-medium px-2 py-0.5 rounded-full backdrop-blur-sm">Lokal</span>`
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Detail Metadata -->
+                    <div class="p-3.5 flex flex-col flex-grow justify-between gap-3">
+                        <div>
+                            <p class="font-mono text-xs font-bold text-slate-800 break-all leading-snug" title="${esc(photo.filename)}">${esc(photo.filename)}</p>
+                            <p class="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
+                                <i class="fa-regular fa-clock"></i> ${photo.uploadedAt}
+                            </p>
+                        </div>
+
+                        <!-- Aksi Kartu -->
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                            <div class="flex gap-1">
+                                <button onclick="openEditModal('${photo.id}')" class="p-2 text-xs text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="Edit nama file">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button onclick="downloadSinglePhoto('${photo.id}')" class="p-2 text-xs text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition" title="Unduh foto">
+                                    <i class="fa-solid fa-download"></i>
+                                </button>
+                            </div>
+                            <button onclick="deletePhoto('${photo.id}')" class="p-2 text-xs text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Hapus foto">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        // ================= EDIT NAMA FILE =================
+        function openEditModal(id) {
+            const photo = photos.find(p => p.id === id);
+            if (!photo) return;
+
+            document.getElementById('editPhotoId').value = photo.id;
+            document.getElementById('editNama').value = photo.nama;
+            document.getElementById('editKamar').value = photo.kamar;
+            document.getElementById('editDaerah').value = photo.daerah;
+
+            const updateEditPreview = () => {
+                document.getElementById('editPreviewName').textContent = generateFormattedName(
+                    document.getElementById('editNama').value,
+                    document.getElementById('editKamar').value,
+                    document.getElementById('editDaerah').value,
+                    photo.ext || '.jpg'
+                );
+            };
+            updateEditPreview();
+            ['editNama', 'editKamar', 'editDaerah'].forEach(elId => {
+                document.getElementById(elId).oninput = updateEditPreview;
+            });
+
+            openModal('editModal');
+        }
+
+        function saveEditFilename() {
+            const id = document.getElementById('editPhotoId').value;
+            const photo = photos.find(p => p.id === id);
+            if (!photo) return;
+
+            photo.nama = document.getElementById('editNama').value.trim() || 'Nama';
+            photo.kamar = document.getElementById('editKamar').value.trim() || 'No Kamar';
+            photo.daerah = document.getElementById('editDaerah').value.trim() || 'Daerah';
+            photo.filename = uniqueName(generateFormattedName(photo.nama, photo.kamar, photo.daerah, photo.ext || '.jpg'), photo.id);
+
+            savePhotosToStorage();
+            renderGallery();
+            closeModal('editModal');
+            showToast('Nama file berhasil diperbarui!', 'success');
+        }
+
+        // ================= UNDUH & EKSPOR =================
+        function downloadSinglePhoto(id) {
+            const photo = photos.find(p => p.id === id);
+            if (!photo) return;
+            const a = document.createElement('a');
+            a.href = photo.dataUrl;
+            a.download = photo.filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function downloadAllPhotos() {
+            if (photos.length === 0) {
+                showToast('Tidak ada foto untuk diunduh.', 'warning');
+                return;
+            }
+            showToast(`Mengunduh ${photos.length} foto...`, 'info');
+            photos.forEach((photo, idx) => {
+                setTimeout(() => downloadSinglePhoto(photo.id), idx * 350);
+            });
+        }
+
+        function exportToCSV() {
+            if (photos.length === 0) {
+                showToast('Belum ada data untuk diekspor.', 'warning');
+                return;
+            }
+            const headers = ['No', 'Nama', 'No Kamar', 'Daerah', 'Nama File', 'Waktu Unggah', 'Status Cloud'];
+            const rows = photos.map((p, i) => [
+                i + 1,
+                `"${p.nama.replace(/"/g, '""')}"`,
+                `"${p.kamar.replace(/"/g, '""')}"`,
+                `"${p.daerah.replace(/"/g, '""')}"`,
+                `"${p.filename.replace(/"/g, '""')}"`,
+                `"${p.uploadedAt}"`,
+                p.synced ? 'Tersimpan Cloud' : 'Lokal'
+            ]);
+
+            const csv = '\ufeff' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+            a.download = `Koleksi_Foto_${new Date().toISOString().slice(0,10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('Daftar koleksi berhasil diekspor ke CSV!', 'success');
+        }
+
+        // ================= HAPUS =================
+        function deletePhoto(id) {
+            photos = photos.filter(p => p.id !== id);
+            savePhotosToStorage();
+            renderGallery();
+            showToast('Foto dihapus dari koleksi.', 'info');
+        }
+
+        function clearAllConfirm() {
+            if (photos.length === 0) return;
+            openModal('confirmClearModal');
+        }
+
+        function clearAllPhotos() {
+            photos = [];
+            savePhotosToStorage();
+            renderGallery();
+            closeModal('confirmClearModal');
+            showToast('Semua koleksi berhasil dikosongkan.', 'info');
+        }
+
+        // ================= INTEGRASI CLOUD (DRIVE & SPS) =================
+        function saveCloudSettings() {
+            cloudSettings.driveFolderUrl = document.getElementById('driveFolderUrl').value.trim();
+            cloudSettings.webhookUrl = document.getElementById('webhookUrl').value.trim();
+            cloudSettings.secretKey = document.getElementById('secretKey').value.trim();
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(cloudSettings));
+            updateCloudStatusUI();
+            closeModal('cloudModal');
+            showToast('Pengaturan Google Drive & SPS disimpan!', 'success');
+        }
+
+        function updateCloudStatusUI() {
+            const dot = document.getElementById('cloudStatusDot');
+            const openDriveLink = document.getElementById('openDriveLink');
+
+            if (cloudSettings.webhookUrl) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 ml-0.5';
+                dot.title = 'Webhook terhubung';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 ml-0.5';
+                dot.title = 'Webhook belum diatur';
+            }
+
+            if (cloudSettings.driveFolderUrl) {
+                openDriveLink.href = cloudSettings.driveFolderUrl;
+                openDriveLink.classList.remove('hidden');
+            } else {
+                openDriveLink.classList.add('hidden');
+            }
+        }
+
+        async function syncAllToCloud() {
+            if (syncing) return;
+            const unsynced = photos.filter(p => !p.synced);
+            if (!unsynced.length) {
+                showToast('Tidak ada foto baru untuk dikirim.', 'info');
+                return;
+            }
+            if (!cloudSettings.webhookUrl) {
+                showToast('Isi URL Webhook terlebih dahulu.', 'warning');
+                openModal('cloudModal');
+                return;
+            }
+            syncing = true;
+            showToast(`Mengunggah ${unsynced.length} foto...`, 'info');
+            let success = 0, lastError = '';
+            for (const photo of unsynced) {
+                try {
+                    const res = await fetch(cloudSettings.webhookUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            kode: cloudSettings.secretKey,
+                            nama: photo.nama, kamar: photo.kamar, daerah: photo.daerah,
+                            filename: photo.filename, image: photo.dataUrl
+                        })
+                    });
+                    const reply = await res.json();
+                    if (reply.status !== 'sukses') throw new Error(reply.message);
+                    photo.synced = true;
+                    success++;
+                    await savePhotosToStorage();
+                    renderGallery();
+                } catch (err) {
+                    console.error(err);
+                    lastError = err.message;
+                }
+            }
+            syncing = false;
+            const failed = unsynced.length - success;
+            if (failed) showToast(esc(`${success} terkirim, ${failed} gagal: ${lastError}`), 'error');
+            else showToast(`${success} foto terkirim ke Drive.`, 'success');
+        }
+
+        // ================= UTILITIES: CLIPBOARD, MODAL, TOAST =================
+        function copyToClipboard(text, msg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(msg || 'Berhasil disalin ke clipboard!', 'success');
+            } catch (e) {
+                showToast('Gagal menyalin teks.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function copyPreviewName() {
+            copyToClipboard(filenamePreview.textContent, 'Nama file disalin ke clipboard!');
+        }
+
+        function copyAppsScript() {
+            copyToClipboard(document.getElementById('appsScriptCode').innerText, 'Kode Google Apps Script berhasil disalin!');
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-xmark',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2.5 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm"></i><span>${message}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
